@@ -1,0 +1,35 @@
+name: Mockatoo OAuth proof
+
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+jobs:
+  sign-in:
+    runs-on: ubuntu-22.04
+    env:
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r mockatoo-proof/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright dependencies
+        working-directory: mockatoo-proof
+        run: npm install && npx playwright install --with-deps chromium
+      - name: Run sign-in tests
+        working-directory: mockatoo-proof
+        env:
+          MOCKATOO_TEST_EMAIL: ${{ secrets.MOCKATOO_TEST_EMAIL }}
+          MOCKATOO_TEST_PASSWORD: ${{ secrets.MOCKATOO_TEST_PASSWORD }}
+        run: |
+          if [ -z "$MOCKATOO_TEST_EMAIL" ] || [ -z "$MOCKATOO_TEST_PASSWORD" ]; then
+            echo "::notice::Mockatoo credentials are not configured; full sign-in test will skip."
+          fi
+          npm test
